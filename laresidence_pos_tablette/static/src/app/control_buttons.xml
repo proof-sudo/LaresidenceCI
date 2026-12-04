@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="laresidence_pos_tablette.ControlButtons"
+       t-inherit="point_of_sale.ControlButtons" t-inherit-mode="extension">
+        <!-- Condition native du bouton « … » :
+                 !props.showRemainingButtons
+                 and !this.pos.isSmallProductScreen
+                 and props.onClickMore
+             Le deuxieme terme masque le bouton sous 768 px de largeur utile,
+             ce qui est le cas des tablettes de salle dans l'application Odoo.
+             Le panneau Actions, donc l'Addition, devient alors inatteignable.
+             On retire ce seul terme et on conserve les deux autres.
+             Constate en service le 04/12/2026. -->
+        <xpath expr="//button[hasclass('more-btn')]" position="attributes">
+            <attribute name="t-if">!props.showRemainingButtons and props.onClickMore</attribute>
+        </xpath>
+    </t>
+
+</templates>
