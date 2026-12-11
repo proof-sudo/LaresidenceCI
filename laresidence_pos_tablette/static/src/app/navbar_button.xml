@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <t t-name="laresidence_pos_tablette.Navbar"
+       t-inherit="point_of_sale.Navbar" t-inherit-mode="extension">
+        <!-- Acces au panneau Actions depuis la barre du haut.
+             Odoo masque le bouton « … » de la rangee de commande des que la
+             largeur utile descend sous 768 px :
+                 get isSmallProductScreen() { return this.ui.size < SIZES.MD; }
+             Les tablettes de salle tournent dans l'application Odoo, sans
+             reglage de zoom : le panneau, donc l'Addition, la Remise et le
+             Fractionnement, devenait inatteignable. La rangee de commande
+             n'est pas touchee, elle est deja pleine a quatre boutons.
+             Le bouton n'apparait que lorsqu'une commande est en cours. -->
+        <xpath expr="//CashierName" position="after">
+            <button class="btn btn-light btn-lg lh-lg laresidence-actions-btn"
+                    t-if="this.pos.getOrder()"
+                    t-on-click="onClickLaresidenceActions"
+                    title="Addition, remise, fractionner"
+                    aria-label="Ouvrir le panneau Actions">
+                <i class="fa fa-fw fa-lg fa-list-alt" role="img" aria-hidden="true"/>
+                <span class="ms-1">Actions</span>
+            </button>
+        </xpath>
+    </t>
+
+</templates>
