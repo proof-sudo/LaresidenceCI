@@ -32,6 +32,24 @@ class PrepPassage(models.Model):
         related='prep_line_id.product_id', store=True, index=True)
     quantite = fields.Float(
         string="Quantité", related='prep_line_id.quantity', store=True)
+    table_id = fields.Many2one(
+        'restaurant.table', string="Table",
+        related='pos_order_id.table_id', store=True, index=True)
+    numero = fields.Char(
+        string="N° commande", related='pos_order_id.tracking_number',
+        store=True, index=True,
+        help="Le numéro que les équipes utilisent. Il existe dès la saisie, "
+             "contrairement à la référence comptable, qui reste « / » tant "
+             "que la commande n'est pas encaissée.")
+    nom_commande = fields.Char(
+        string="Nom de la commande", related='pos_order_id.floating_order_name',
+        store=True,
+        help="Ce que l'écran de cuisine affiche en tête de commande.")
+    serveur_id = fields.Many2one(
+        'hr.employee', string="Serveur",
+        related='pos_order_id.employee_id', store=True, index=True,
+        help="Le caissier qui a saisi la commande. Renseigné dès l'envoi en "
+             "cuisine, pour tous les passages.")
 
     stage_id = fields.Many2one(
         'pos.prep.stage', string="Étape", required=True, index=True)
@@ -56,15 +74,20 @@ class PrepPassage(models.Model):
         string="Seuil d'alerte (min)", related='stage_id.alert_timer', store=True)
     depassement = fields.Boolean(
         string="Hors délai", compute='_compute_depassement', store=True, index=True)
+    alerte = fields.Boolean(
+        string="En alerte", compute='_compute_duree_courante',
+        help="Étape encore en cours qui a déjà dépassé son seuil. Non "
+             "stocké : un champ stocké ne se recalcule pas avec le temps "
+             "qui passe, et resterait à faux pendant que le plat attend.")
 
     user_id = fields.Many2one(
         'res.users', string="Enregistré par", index=True,
         default=lambda self: self.env.user)
     employee_id = fields.Many2one(
-        'hr.employee', string="Serveur", index=True,
-        help="Caissier connecté en caisse au moment de la validation. "
-             "L'utilisateur Odoo est le même pour toute la salle : c'est "
-             "l'employé qui dit qui a réellement servi.")
+        'hr.employee', string="Service validé par", index=True,
+        help="Caissier connecté en caisse au moment où le plat a été déclaré "
+             "servi. Vide pour les étapes de cuisine, qui ne passent pas par "
+             "la caisse.")
     force = fields.Boolean(
         string="Validé sans passage au passe", index=True,
         help="Le plat a été déclaré servi alors que la cuisine ne l'avait pas "
@@ -85,15 +108,19 @@ class PrepPassage(models.Model):
             else:
                 passage.duree = 0.0
 
-    @api.depends('date_debut', 'date_fin')
+    @api.depends('date_debut', 'date_fin', 'seuil')
     def _compute_duree_courante(self):
         maintenant = fields.Datetime.now()
         for passage in self:
             if not passage.date_debut:
                 passage.duree_courante = 0.0
+                passage.alerte = False
                 continue
             fin = passage.date_fin or maintenant
             passage.duree_courante = (fin - passage.date_debut).total_seconds() / 60.0
+            passage.alerte = bool(
+                not passage.date_fin and passage.seuil
+                and passage.duree_courante > passage.seuil)
 
     @api.depends('duree', 'seuil', 'en_cours')
     def _compute_depassement(self):
